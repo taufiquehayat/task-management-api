@@ -1,4 +1,4 @@
-from fastapi import FastAPI,Depends,HTTPException
+from fastapi import FastAPI,Depends,HTTPException,Query
 from sqlalchemy import create_engine
 from sqlalchemy import Column,String,Integer,Date
 from sqlalchemy.orm import sessionmaker,Session,declarative_base
@@ -227,3 +227,23 @@ def send_email(toEmail,subject,message):
                }
     response=resend.Emails.send(parameter)
     return response
+
+#implement pagination
+@app.get("/pagination") 
+def page(page:int=Query(default=1,ge=1),limit:int=Query(default=1,le=100),db=Depends(get_db),email=Depends(verify_token)):
+    current_user=db.query(user_detail).filter(user_detail.email==email).first()
+    if current_user is None:
+        raise HTTPException(status_code=401,detail="Unauthorised")
+    
+    #pagiantion logic
+    skip=(page-1) * limit
+    total_task=db.query(TaskModel).filter(TaskModel.user_id==current_user.id).count()
+    total_pages=(total_task+limit-1)//limit
+    next_page=page+1
+    previous_page=page-1
+    result=db.query(TaskModel).filter(TaskModel.user_id==current_user.id).offset(skip).limit(limit).all()
+    return {"result":result,
+            "total_task":total_task,
+            "total_pages":total_pages,
+            "next_page":next_page,
+            "previous_page":previous_page}
