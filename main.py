@@ -60,6 +60,7 @@ def get_db():
 
 app=FastAPI()
 
+
 #hashing algorithm setup 
 pwd_context=CryptContext(schemes="bcrypt",deprecated="auto")
 
