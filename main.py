@@ -1,4 +1,4 @@
-from fastapi import FastAPI,Depends,HTTPException,Query
+from fastapi import FastAPI,Depends,HTTPException,Query,Request
 from sqlalchemy import create_engine
 from sqlalchemy import Column,String,Integer,Date
 from sqlalchemy.orm import sessionmaker,Session,declarative_base
@@ -9,7 +9,7 @@ from datetime import datetime,timedelta,timezone,date
 from pydantic import BaseModel,EmailStr,field_validator,Field
 from sqlalchemy import ForeignKey
 from typing import Optional,Literal
-
+import time
 from dotenv import load_dotenv
 import os
 
@@ -60,6 +60,17 @@ def get_db():
 
 app=FastAPI()
 
+#middleware
+@app.middleware("http")
+async def add_middleware(request:Request,call_next):
+    start_time=time.time()
+    response=await call_next(request)
+    process_time=time.time()-start_time
+    print(process_time)
+    print(request.method)     
+    print(request.url)  
+    print(response.status_code) 
+    return response
 
 #hashing algorithm setup 
 pwd_context=CryptContext(schemes="bcrypt",deprecated="auto")
