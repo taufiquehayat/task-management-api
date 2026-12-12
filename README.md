@@ -231,7 +231,6 @@ users (1) ──────< (many) task
 ## 🔮 Future Improvements
 
 - [ ] Response models (Pydantic) for all endpoints
-- [ ] Task status validation (e.g. `pending`, `in_progress`, `completed`)
 - [ ] Pagination and filtering
 - [ ] Modular project structure (routers, models, schemas, services)
 - [ ] Automated testing (pytest)
