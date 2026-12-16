@@ -12,6 +12,7 @@ from typing import Optional,Literal
 import time
 from dotenv import load_dotenv
 import os
+from fastapi.middleware.cors import CORSMiddleware
 
 #Load environment variable
 load_dotenv()
@@ -59,6 +60,13 @@ def get_db():
         db.close()
 
 app=FastAPI()
+
+#add cors
+app.add_middleware(CORSMiddleware,
+                   allow_origins="http://127.0.0.1:5501/index.html",
+                   allow_credentials=["*"],
+                   allow_methods=["*"],
+                   allow_headers=["*"])
 
 #middleware
 @app.middleware("http")
