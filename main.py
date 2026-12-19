@@ -12,6 +12,7 @@ from typing import Optional,Literal
 import time
 from dotenv import load_dotenv
 import os
+from fastapi.middleware.cors import CORSMiddleware
 
 #Load environment variable
 load_dotenv()
@@ -59,6 +60,13 @@ def get_db():
         db.close()
 
 app=FastAPI()
+
+#add cors
+app.add_middleware(CORSMiddleware,
+                   allow_origins="http://127.0.0.1:5501/index.html",
+                   allow_credentials=["*"],
+                   allow_methods=["*"],
+                   allow_headers=["*"])
 
 #middleware
 @app.middleware("http")
@@ -131,7 +139,7 @@ def register(user:user_register,db:Session=Depends(get_db)):
     db.add(user_data)
     db.commit()
     db.refresh(user_data)
-    send_email(user_data.email,"Welcome to Task Management!",f"<h2>Hello {user_data.name}!</h2><h4>Developed by Taufique Hayat | B.Tech Computer Science and Engineering student at Katihar Engineering College</h4><p>Your account has been created successfully.</p>")
+    # send_email(user_data.email,"Welcome to Task Management!",f"<h2>Hello {user_data.name}!</h2><h4>Developed by Taufique Hayat | B.Tech Computer Science and Engineering student at Katihar Engineering College</h4><p>Your account has been created successfully.</p>")
     return {"message":"you have sucessfully registerd! "}
 
 #user login
@@ -141,7 +149,7 @@ def login(user_data:OAuth2PasswordRequestForm=Depends(),db:Session=Depends(get_d
     if not user:
         raise HTTPException(status_code=404,detail="email not founds")
     if not verify_password(user_data.password,user.password):
-        raise HTTPException(status_code=401,detail="unauthorised")
+        raise HTTPException(status_code=401,detail="Incorrect password")
     token=create_token({"sub":user_data.username})
     return {"access_token":token,
             "token_type":"bearer"
@@ -224,21 +232,21 @@ def task_delete(task_id:int,db:Session=Depends(get_db),email=Depends(verify_toke
     return{"message":"Task deleted sucessfuly! "}
 
 
-import resend
-RESEND_API_KEY=os.getenv("RESEND_API_KEY")
+# import resend
+# RESEND_API_KEY=os.getenv("RESEND_API_KEY")
 
-#SDK Configuration
-resend.api_key=RESEND_API_KEY
+# #SDK Configuration
+# resend.api_key=RESEND_API_KEY
 
-def send_email(toEmail,subject,message):
-#Parameters
-    parameter={"from":"onboarding@resend.dev",
-               "to":[toEmail],
-               "subject":subject,
-               "html":message
-               }
-    response=resend.Emails.send(parameter)
-    return response
+# def send_email(toEmail,subject,message):
+# #Parameters
+#     parameter={"from":"onboarding@resend.dev",
+#                "to":[toEmail],
+#                "subject":subject,
+#                "html":message
+#                }
+#     response=resend.Emails.send(parameter)
+#     return response
 
 #implement pagination
 @app.get("/pagination") 
