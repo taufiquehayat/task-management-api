@@ -14,6 +14,11 @@ from dotenv import load_dotenv
 import os
 from fastapi.middleware.cors import CORSMiddleware
 
+from slowapi import Limiter
+from slowapi.errors import RateLimitExceeded
+from slowapi.util import get_remote_address
+from fastapi.responses import JSONResponse
+
 #Load environment variable
 load_dotenv()
 ALGORITHM=os.getenv("algorithm")
@@ -60,6 +65,18 @@ def get_db():
         db.close()
 
 app=FastAPI()
+
+#Rate limiting 
+
+#limiter setup
+limiter=Limiter(key_func=get_remote_address)
+app.state.limiter=limiter
+
+#Error handler 
+@app.exception_handler(RateLimitExceeded)
+def set_limit(request:Request,exc:RateLimitExceeded):
+    return JSONResponse(status_code=429
+                        ,content={"details":"Too many Requests"})
 
 #add cors
 app.add_middleware(CORSMiddleware,
@@ -128,7 +145,8 @@ class user_register(BaseModel):
 
 #user register
 @app.post("/register")
-def register(user:user_register,db:Session=Depends(get_db)):
+@limiter.limit("3/minute")
+def register(request:Request,user:user_register,db:Session=Depends(get_db)):
     existing_user=db.query(user_detail).filter(user_detail.email==user.email).first()
     name=user.name
     email=user.email
@@ -144,7 +162,10 @@ def register(user:user_register,db:Session=Depends(get_db)):
 
 #user login
 @app.post("/login")
-def login(user_data:OAuth2PasswordRequestForm=Depends(),db:Session=Depends(get_db)):
+@limiter.limit("5/minute")
+def login(request:Request,user_data:OAuth2PasswordRequestForm=Depends(),db:Session=Depends(get_db)):
+    ip=request.client.host
+    print("Client Ip: ",ip)
     user=db.query(user_detail).filter(user_detail.email==user_data.username).first()
     if not user:
         raise HTTPException(status_code=404,detail="email not founds")
